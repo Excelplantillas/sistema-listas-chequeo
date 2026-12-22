@@ -1,7 +1,7 @@
-import streamlit as st
-from fpdf import FPDF
-import tempfile
 import os
+import tempfile
+from fpdf import FPDF
+import streamlit as st
 
 # Configuración inicial de la página
 st.set_page_config(
@@ -190,6 +190,101 @@ def _contar_lineas(pdf, texto, ancho_celda, padding=2):
     return max(lineas_total, 1)
 
 
+class PDFCalidad(FPDF):
+    def __init__(
+        self,
+        doc_titulo="LISTA DE CHEQUEO - BUSQUEDA DE EXPEDIENTES",
+        codigo="OP 71",
+        version="001",
+        proceso="GESTIÓN DE OPERACIONES RDA",
+        fecha_elab="22-10-2026",
+        logo_path="logo_pst.png",
+        *args,
+        **kwargs
+    ):
+        super().__init__(*args, **kwargs)
+        self.doc_titulo = doc_titulo
+        self.codigo = codigo
+        self.version = version
+        self.proceso = proceso
+        self.fecha_elab = fecha_elab
+        self.logo_path = logo_path
+
+    def header(self):
+        # Ancho útil A4 con márgenes 10mm a cada lado = 190 mm
+        x0 = 10
+        y0 = 8
+        w_logo = 38
+        w_centro = 112
+        w_meta = 40
+        h_fila = 9.0
+        h_total = h_fila * 3  # 27 mm
+
+        # Marco general del encabezado
+        self.set_draw_color(80, 80, 80)
+        self.set_line_width(0.35)
+        self.rect(x0, y0, w_logo, h_total)
+        self.rect(x0 + w_logo, y0, w_centro, h_fila)
+        self.rect(x0 + w_logo, y0 + h_fila, w_centro, h_fila)
+        self.rect(x0 + w_logo, y0 + h_fila * 2, w_centro, h_fila)
+
+        # Celdas de metadatos (derecha)
+        for i in range(3):
+            self.rect(x0 + w_logo + w_centro, y0 + h_fila * i, w_meta, h_fila)
+
+        # Logo PST (fallback a logo.png si no existe logo_pst.png)
+        logo_a_usar = self.logo_path if os.path.exists(self.logo_path) else (
+            "logo.png" if os.path.exists("logo.png") else None
+        )
+        if logo_a_usar:
+            try:
+                self.image(logo_a_usar, x=x0 + 2, y=y0 + 4.5, w=w_logo - 4)
+            except Exception:
+                pass
+
+        # Columna central
+        self.set_text_color(0, 0, 0)
+        self.set_font("Arial", "B", 8.5)
+        self.set_xy(x0 + w_logo, y0 + 2.2)
+        self.cell(w_centro, 4.5, _limpiar_latin1("SISTEMA DE GESTIÓN DE LA CALIDAD"), 0, 0, "C")
+
+        self.set_font("Arial", "B", 8)
+        self.set_xy(x0 + w_logo, y0 + h_fila + 2.2)
+        self.cell(w_centro, 4.5, _limpiar_latin1(self.doc_titulo), 0, 0, "C")
+
+        self.set_font("Arial", "B", 7.2)
+        self.set_xy(x0 + w_logo, y0 + h_fila * 2 + 0.8)
+        self.cell(w_centro, 3.6, _limpiar_latin1("PROCESO"), 0, 0, "C")
+        self.set_font("Arial", "", 7.5)
+        self.set_xy(x0 + w_logo, y0 + h_fila * 2 + 4.3)
+        self.cell(w_centro, 3.8, _limpiar_latin1(self.proceso), 0, 0, "C")
+
+        # Columna derecha (Código, Versión, Fecha elaboración)
+        x_meta = x0 + w_logo + w_centro
+        self.set_font("Arial", "B", 7.5)
+        self.set_xy(x_meta + 1.5, y0 + 2.2)
+        self.cell(w_meta - 3, 4.5, _limpiar_latin1(f"Código: {self.codigo}"), 0, 0, "L")
+
+        self.set_xy(x_meta + 1.5, y0 + h_fila + 2.2)
+        self.cell(w_meta - 3, 4.5, _limpiar_latin1(f"Versión: {self.version}"), 0, 0, "L")
+
+        self.set_font("Arial", "B", 6.8)
+        self.set_xy(x_meta + 1.5, y0 + h_fila * 2 + 0.8)
+        self.cell(w_meta - 3, 3.5, _limpiar_latin1("Fecha elaboración:"), 0, 0, "L")
+        self.set_font("Arial", "", 7.2)
+        self.set_xy(x_meta + 1.5, y0 + h_fila * 2 + 4.3)
+        self.cell(w_meta - 3, 3.8, _limpiar_latin1(self.fecha_elab), 0, 0, "L")
+
+        # Deja espacio suficiente antes del contenido de cada página
+        self.set_xy(x0, y0 + h_total + 4)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Arial", "I", 8)
+        self.set_text_color(90, 90, 90)
+        self.cell(0, 8, _limpiar_latin1(f"Página {self.page_no()}/{{nb}}"), 0, 0, "C")
+
+
 # ============================
 # FUNCION PARA GENERAR PDF
 # ============================
@@ -203,14 +298,29 @@ def generar_pdf(
     responsable,
     fecha,
     respuestas,
-    observaciones
+    observaciones,
+    codigo_doc="OP 71",
+    version_doc="001",
+    proceso_doc="GESTIÓN DE OPERACIONES RDA",
+    fecha_elab_doc="22-10-2026"
 ):
     placa_limpia = placa.strip().upper().replace(" ", "_")
     nombre_pdf = f"{placa_limpia}.pdf"
 
-    pdf = FPDF(orientation="P", unit="mm", format="A4")
-    pdf.add_page()
+    pdf = PDFCalidad(
+        doc_titulo=titulo,
+        codigo=codigo_doc,
+        version=version_doc,
+        proceso=proceso_doc,
+        fecha_elab=fecha_elab_doc,
+        orientation="P",
+        unit="mm",
+        format="A4"
+    )
+    pdf.alias_nb_pages()
+    pdf.set_margins(left=10, top=39, right=10)
     pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
 
     # Anchos totales = 190 mm
     w_item = 12
@@ -219,11 +329,6 @@ def generar_pdf(
     w_no = 10
     w_obs = 62
     alto_linea = 5.0
-
-    pdf.set_font("Arial", "B", 12)
-    pdf.set_text_color(31, 78, 120)
-    pdf.multi_cell(0, 8, _limpiar_latin1(titulo), 0, "C")
-    pdf.ln(3)
 
     pdf.set_font("Arial", "B", 9)
     pdf.set_text_color(0, 0, 0)
@@ -234,7 +339,7 @@ def generar_pdf(
     pdf.cell(95, 6, _limpiar_latin1(f"Responsable de Busqueda: {responsable}"), 0, 1)
     pdf.cell(95, 6, _limpiar_latin1(f"Area Solicitante: {area}"), 0, 0)
     pdf.cell(95, 6, _limpiar_latin1(f"Fecha: {fecha}"), 0, 1)
-    pdf.ln(5)
+    pdf.ln(4)
 
     item_contador = 1
 
@@ -512,7 +617,11 @@ elif st.session_state.menu_actual == "expedientes":
                         responsable=responsable,
                         fecha=fecha,
                         respuestas=respuestas,
-                        observaciones=observaciones
+                        observaciones=observaciones,
+                        codigo_doc="OP 71",
+                        version_doc="001",
+                        proceso_doc="GESTIÓN DE OPERACIONES RDA",
+                        fecha_elab_doc="22-10-2026"
                     )
 
                     st.session_state.pdf_path = pdf_path
