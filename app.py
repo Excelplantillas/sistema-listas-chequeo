@@ -226,7 +226,13 @@ class PDFCalidad(FPDF):
         self.rect(x0, y0, w_logo, h_total)
         self.rect(x0 + w_logo, y0, w_centro, h_fila)
         self.rect(x0 + w_logo, y0 + h_fila, w_centro, h_fila)
-        self.rect(x0 + w_logo, y0 + h_fila * 2, w_centro, h_fila)
+
+        # Fila 3 del bloque central dividida: PROCESO (izq) | GESTIÓN DE OPERACIONES RDA (der)
+        w_proc_lbl = 26
+        w_proc_val = w_centro - w_proc_lbl
+        y_fila3 = y0 + h_fila * 2
+        self.rect(x0 + w_logo, y_fila3, w_proc_lbl, h_fila)
+        self.rect(x0 + w_logo + w_proc_lbl, y_fila3, w_proc_val, h_fila)
 
         # Celdas de metadatos (derecha)
         for i in range(3):
@@ -253,11 +259,12 @@ class PDFCalidad(FPDF):
         self.cell(w_centro, 4.5, _limpiar_latin1(self.doc_titulo), 0, 0, "C")
 
         self.set_font("Arial", "B", 7.2)
-        self.set_xy(x0 + w_logo, y0 + h_fila * 2 + 0.8)
-        self.cell(w_centro, 3.6, _limpiar_latin1("PROCESO"), 0, 0, "C")
-        self.set_font("Arial", "", 7.5)
-        self.set_xy(x0 + w_logo, y0 + h_fila * 2 + 4.3)
-        self.cell(w_centro, 3.8, _limpiar_latin1(self.proceso), 0, 0, "C")
+        self.set_xy(x0 + w_logo, y_fila3 + 2.3)
+        self.cell(w_proc_lbl, 4.4, _limpiar_latin1("PROCESO"), 0, 0, "C")
+
+        self.set_font("Arial", "B", 7.5)
+        self.set_xy(x0 + w_logo + w_proc_lbl + 1.5, y_fila3 + 2.3)
+        self.cell(w_proc_val - 3, 4.4, _limpiar_latin1(self.proceso), 0, 0, "L")
 
         # Columna derecha (Código, Versión, Fecha elaboración)
         x_meta = x0 + w_logo + w_centro
