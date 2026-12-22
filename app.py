@@ -19,7 +19,7 @@ st.markdown("""
     /* Fondo general */
     .stApp {
         background-color: #1e2229 !important;
-        padding-bottom: 42px;
+        padding-bottom: 56px;
     }
 
     /* ===== FORZAR TEXTO BLANCO EN TODA LA APP ===== */
@@ -63,34 +63,48 @@ st.markdown("""
         border: 1px solid #2a2a2a;
     }
 
-    /* Tarjeta limpia para el logo PST sobre fondo oscuro */
+    /* Logo PST sin bordes ni apariencia de botón */
     .pst-logo-box {
         display: inline-block;
-        background-color: #ffffff;
-        padding: 6px 10px;
-        border-radius: 10px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
         margin-bottom: 8px;
     }
 
     .pst-logo-box img {
         display: block;
-        width: 135px;
+        width: 150px;
         height: auto;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
     }
 
     /* Autoría solo en texto en la esquina inferior derecha */
     .autor-footer {
         position: fixed;
-        right: 18px;
-        bottom: 10px;
+        right: 20px;
+        bottom: 14px;
         font-size: 12px;
-        color: #b8c2cc !important;
-        background-color: rgba(30, 34, 41, 0.85);
-        padding: 3px 8px;
-        border-radius: 6px;
-        z-index: 999;
+        font-weight: 500;
+        color: #d0d8e0 !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0;
+        z-index: 999999;
         pointer-events: none;
+    }
+
+    .autor-footer-inline {
+        width: 100%;
+        text-align: right;
+        font-size: 12px;
+        color: #9aa6b2 !important;
+        margin-top: 28px;
+        padding-top: 8px;
     }
 
     /* Títulos personalizados */
@@ -940,9 +954,10 @@ elif st.session_state.menu_actual == "archivo":
         )
 
 # ============================
-# CRÉDITO FIJO INFERIOR DERECHO
+# CRÉDITO FIJO + RESPALDO INFERIOR DERECHO
 # ============================
 st.markdown(
-    "<div class='autor-footer'>Creado por Calidad &copy; Alex Salas</div>",
+    "<div class='autor-footer'>Creado por Calidad &copy; Alex Salas</div>"
+    "<div class='autor-footer-inline'>Creado por Calidad &copy; Alex Salas</div>",
     unsafe_allow_html=True
 )
