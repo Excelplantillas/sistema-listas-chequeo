@@ -1,3 +1,4 @@
+import base64
 import os
 import tempfile
 from fpdf import FPDF
@@ -11,13 +12,14 @@ st.set_page_config(
 )
 
 # ============================
-# CSS: TEXTO BLANCO FUERTE
+# CSS: TEXTO BLANCO FUERTE + CRÉDITO INFERIOR
 # ============================
 st.markdown("""
     <style>
     /* Fondo general */
     .stApp {
         background-color: #1e2229 !important;
+        padding-bottom: 42px;
     }
 
     /* ===== FORZAR TEXTO BLANCO EN TODA LA APP ===== */
@@ -59,6 +61,36 @@ st.markdown("""
         border-radius: 12px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
         border: 1px solid #2a2a2a;
+    }
+
+    /* Tarjeta limpia para el logo PST sobre fondo oscuro */
+    .pst-logo-box {
+        display: inline-block;
+        background-color: #ffffff;
+        padding: 6px 10px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        margin-bottom: 8px;
+    }
+
+    .pst-logo-box img {
+        display: block;
+        width: 135px;
+        height: auto;
+    }
+
+    /* Autoría solo en texto en la esquina inferior derecha */
+    .autor-footer {
+        position: fixed;
+        right: 18px;
+        bottom: 10px;
+        font-size: 12px;
+        color: #b8c2cc !important;
+        background-color: rgba(30, 34, 41, 0.85);
+        padding: 3px 8px;
+        border-radius: 6px;
+        z-index: 999;
+        pointer-events: none;
     }
 
     /* Títulos personalizados */
@@ -137,6 +169,22 @@ def cambiar_seccion(seccion):
     st.session_state.pdf_path = None
 
 
+def mostrar_logo_pst():
+    ruta_logo = "logo_pst.png" if os.path.exists("logo_pst.png") else (
+        "logo.png" if os.path.exists("logo.png") else None
+    )
+    if not ruta_logo:
+        return
+    with open(ruta_logo, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("utf-8")
+    col_logo, _ = st.columns([1, 3])
+    with col_logo:
+        st.markdown(
+            f"<div class='pst-logo-box'><img src='data:image/png;base64,{b64}' alt='Logo PST'></div>",
+            unsafe_allow_html=True
+        )
+
+
 # ============================
 # CONTRASEÑA
 # ============================
@@ -211,34 +259,29 @@ class PDFCalidad(FPDF):
         self.logo_path = logo_path
 
     def header(self):
-        # Ancho útil A4 con márgenes 10mm a cada lado = 190 mm
         x0 = 10
         y0 = 8
         w_logo = 38
         w_centro = 112
         w_meta = 40
         h_fila = 9.0
-        h_total = h_fila * 3  # 27 mm
+        h_total = h_fila * 3
 
-        # Marco general del encabezado
         self.set_draw_color(80, 80, 80)
         self.set_line_width(0.35)
         self.rect(x0, y0, w_logo, h_total)
         self.rect(x0 + w_logo, y0, w_centro, h_fila)
         self.rect(x0 + w_logo, y0 + h_fila, w_centro, h_fila)
 
-        # Fila 3 del bloque central dividida: PROCESO (izq) | GESTIÓN DE OPERACIONES RDA (der)
         w_proc_lbl = 26
         w_proc_val = w_centro - w_proc_lbl
         y_fila3 = y0 + h_fila * 2
         self.rect(x0 + w_logo, y_fila3, w_proc_lbl, h_fila)
         self.rect(x0 + w_logo + w_proc_lbl, y_fila3, w_proc_val, h_fila)
 
-        # Celdas de metadatos (derecha)
         for i in range(3):
             self.rect(x0 + w_logo + w_centro, y0 + h_fila * i, w_meta, h_fila)
 
-        # Logo PST (fallback a logo.png si no existe logo_pst.png)
         logo_a_usar = self.logo_path if os.path.exists(self.logo_path) else (
             "logo.png" if os.path.exists("logo.png") else None
         )
@@ -248,7 +291,6 @@ class PDFCalidad(FPDF):
             except Exception:
                 pass
 
-        # Columna central
         self.set_text_color(0, 0, 0)
         self.set_font("Arial", "B", 8.5)
         self.set_xy(x0 + w_logo, y0 + 2.2)
@@ -266,7 +308,6 @@ class PDFCalidad(FPDF):
         self.set_xy(x0 + w_logo + w_proc_lbl + 1.5, y_fila3 + 2.3)
         self.cell(w_proc_val - 3, 4.4, _limpiar_latin1(self.proceso), 0, 0, "L")
 
-        # Columna derecha (Código, Versión, Fecha elaboración)
         x_meta = x0 + w_logo + w_centro
         self.set_font("Arial", "B", 7.5)
         self.set_xy(x_meta + 1.5, y0 + 2.2)
@@ -282,7 +323,6 @@ class PDFCalidad(FPDF):
         self.set_xy(x_meta + 1.5, y0 + h_fila * 2 + 4.3)
         self.cell(w_meta - 3, 3.8, _limpiar_latin1(self.fecha_elab), 0, 0, "L")
 
-        # Deja espacio suficiente antes del contenido de cada página
         self.set_xy(x0, y0 + h_total + 4)
 
     def footer(self):
@@ -329,7 +369,6 @@ def generar_pdf(
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
-    # Anchos totales = 190 mm
     w_item = 12
     w_act = 96
     w_si = 10
@@ -441,10 +480,7 @@ def generar_pdf(
 # PANTALLA DE ACCESO
 # ============================
 if not st.session_state.autenticado:
-    if os.path.exists("logo.png"):
-        col_logo_l, col_logo_r = st.columns([1, 4])
-        with col_logo_l:
-            st.image("logo.png", width=120)
+    mostrar_logo_pst()
 
     st.markdown("<h1 class='main-title'>Acceso al Sistema de Control</h1>", unsafe_allow_html=True)
     st.markdown("<p class='subtitle'>Por favor, digite la contraseña para continuar:</p>", unsafe_allow_html=True)
@@ -472,10 +508,7 @@ if not st.session_state.autenticado:
 # MENÚ PRINCIPAL
 # ============================
 elif st.session_state.menu_actual == "inicio":
-    if os.path.exists("logo.png"):
-        col_logo, col_espacio = st.columns([1, 4])
-        with col_logo:
-            st.image("logo.png", width=120)
+    mostrar_logo_pst()
 
     st.markdown("<h1 class='main-title'>Sistema de Control y Búsqueda</h1>", unsafe_allow_html=True)
     st.markdown("<p class='subtitle'>Seleccione el módulo al que desea ingresar:</p>", unsafe_allow_html=True)
@@ -905,3 +938,11 @@ elif st.session_state.menu_actual == "archivo":
             file_name=st.session_state.nombre_archivo_pdf,
             mime="application/pdf"
         )
+
+# ============================
+# CRÉDITO FIJO INFERIOR DERECHO
+# ============================
+st.markdown(
+    "<div class='autor-footer'>Creado por Calidad &copy; Alex Salas</div>",
+    unsafe_allow_html=True
+)
