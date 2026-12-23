@@ -281,8 +281,9 @@ class PDFCalidad(FPDF):
         h_fila = 9.0
         h_total = h_fila * 3
 
-        self.set_draw_color(80, 80, 80)
-        self.set_line_width(0.35)
+        # Bordes uniformes (mismo tono y grosor que las tablas de etapas/ítems)
+        self.set_draw_color(120, 120, 120)
+        self.set_line_width(0.2)
         self.rect(x0, y0, w_logo, h_total)
         self.rect(x0 + w_logo, y0, w_centro, h_fila)
         self.rect(x0 + w_logo, y0 + h_fila, w_centro, h_fila)
@@ -406,6 +407,8 @@ def generar_pdf(
     for nombre_etapa, lista_preguntas in etapas:
         etapa_limpia = _limpiar_latin1(nombre_etapa)
 
+        pdf.set_draw_color(120, 120, 120)
+        pdf.set_line_width(0.2)
         pdf.set_font("Arial", "B", 9)
         pdf.set_fill_color(220, 230, 242)
         lineas_etapa = _contar_lineas(pdf, etapa_limpia, 190)
@@ -444,6 +447,8 @@ def generar_pdf(
 
             if pdf.get_y() + alto_fila > pdf.page_break_trigger:
                 pdf.add_page()
+                pdf.set_draw_color(120, 120, 120)
+                pdf.set_line_width(0.2)
                 pdf.set_font("Arial", "B", 8)
                 pdf.set_fill_color(240, 240, 240)
                 pdf.cell(w_item, 6, "ITEM", 1, 0, "C", True)
